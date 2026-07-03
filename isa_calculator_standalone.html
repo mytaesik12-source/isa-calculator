@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ISA 절세 효과 계산기 — project310413</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans KR', Apple SD Gothic Neo, sans-serif;
+      background: #f4f6f9;
+      color: #333;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .header {
+      background: #1a5276;
+      padding: 24px 28px;
+      color: #fff;
+    }
+    .header h1 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .header p { font-size: 13px; color: #b3d4ec; }
+    .body { padding: 24px 28px; }
+
+    /* 입력 영역 */
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media(max-width: 500px){ .input-grid { grid-template-columns: 1fr; } }
+    .input-card {
+      background: #f8f9fa;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .input-card label {
+      font-size: 12px;
+      color: #666;
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slider-row input[type=range] {
+      flex: 1;
+      accent-color: #1a5276;
+      height: 4px;
+      cursor: pointer;
+    }
+    .slider-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a5276;
+      min-width: 64px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    select {
+      width: 100%;
+      font-size: 13px;
+      padding: 8px 10px;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      background: #fff;
+      color: #333;
+      cursor: pointer;
+    }
+
+    /* 결과 영역 */
+    .result-top {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .result-bottom {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media(max-width: 500px){
+      .result-top, .result-bottom { grid-template-columns: 1fr 1fr; }
+    }
+    .rcard {
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .rcard .rlabel { font-size: 11px; margin-bottom: 4px; }
+    .rcard .rval { font-size: 18px; font-weight: 700; }
+    .rc-neutral { background: #f8f9fa; border: 1px solid #dee2e6; }
+    .rc-neutral .rlabel { color: #888; }
+    .rc-neutral .rval { color: #333; }
+    .rc-blue .rlabel { color: #1a5276; }
+    .rc-blue .rval { color: #1a5276; }
+    .rc-green { background: #e8f5e9; border: 1px solid #c8e6c9; }
+    .rc-green .rlabel { color: #2e7d32; }
+    .rc-green .rval { color: #2e7d32; }
+    .rc-red { background: #fdecea; border: 1px solid #f5c6cb; }
+    .rc-red .rlabel { color: #c62828; }
+    .rc-red .rval { color: #c62828; }
+    .rc-dark { background: #1a5276; }
+    .rc-dark .rlabel { color: #b3d4ec; }
+    .rc-dark .rval { color: #ffd54f; }
+
+    /* 절감률 바 */
+    .bar-wrap {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .bar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .bar-row span { font-size: 12px; color: #666; }
+    .bar-row strong { font-size: 13px; color: #1a5276; }
+    .bar-bg {
+      background: #dee2e6;
+      border-radius: 4px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: #c62828;
+      transition: width 0.3s;
+      width: 5%;
+    }
+    .bar-hint {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+    .bar-hint span { font-size: 11px; color: #aaa; }
+
+    /* 상세 박스 */
+    .detail-box {
+      background: #fff8e1;
+      border-left: 4px solid #f9a825;
+      border-radius: 0 8px 8px 0;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #854F0B;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    /* 돌아가기 */
+    .back-link {
+      text-align: center;
+      padding: 16px 0 4px;
+      border-top: 1px solid #f0f0f0;
+    }
+    .back-link a {
+      font-size: 13px;
+      color: #1a5276;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .back-link a:hover { text-decoration: underline; }
+
+    .notice {
+      font-size: 11px;
+      color: #aaa;
+      text-align: center;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>ISA 절세 효과 계산기</h1>
+    <p>납입금·수익률·기간을 조절하면 절세액이 실시간으로 계산됩니다.</p>
+  </div>
+
+  <div class="body">
+
+    <div class="input-grid">
+
+      <div class="input-card">
+        <label>연간 납입금액</label>
+        <div class="slider-row">
+          <input type="range" min="100" max="4000" step="100" value="2000" id="dep"
+            oninput="document.getElementById('dep-out').textContent=Number(this.value).toLocaleString('ko-KR')+'만'; run();">
+          <span class="slider-val" id="dep-out">2,000만</span>
+        </div>
+      </div>
+
+      <div class="input-card">
+        <label>연간 수익률</label>
+        <div class="slider-row">
+          <input type="range" min="1" max="20" step="0.5" value="6" id="rate"
+            oninput="document.getElementById('rate-out').textContent=parseFloat(this.value).toFixed(1)+'%'; run();">
+          <span class="slider-val" id="rate-out">6.0%</span>
+        </div>
+      </div>
+
+      <div class="input-card">
+        <label>유지 기간</label>
+        <div class="slider-row">
+          <input type="range" min="3" max="10" step="1" value="3" id="yrs"
+            oninput="document.getElementById('yrs-out').textContent=this.value+'년'; run();">
+          <span class="slider-val" id="yrs-out">3년</span>
+        </div>
+      </div>
+
+      <div class="input-card">
+        <label>ISA 유형</label>
+        <select id="tp" onchange="run();">
+          <option value="200">일반형 (비과세 200만 원)</option>
+          <option value="400">청년형·서민형 (비과세 400만 원)</option>
+          <option value="1000">슈퍼ISA (비과세 1,000만 원)</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="result-top">
+      <div class="rcard rc-neutral">
+        <div class="rlabel">총 납입 원금</div>
+        <div class="rval" id="r-principal">6,000만원</div>
+      </div>
+      <div class="rcard rc-neutral rc-blue">
+        <div class="rlabel">총 수익</div>
+        <div class="rval" id="r-profit">+643만원</div>
+      </div>
+      <div class="rcard rc-neutral">
+        <div class="rlabel">만기 수령액</div>
+        <div class="rval" id="r-total" style="color:#145a32;">6,643만원</div>
+      </div>
+    </div>
+
+    <div class="result-bottom">
+      <div class="rcard rc-red">
+        <div class="rlabel">일반계좌 세금 (15.4%)</div>
+        <div class="rval" id="r-ntax">-99만원</div>
+      </div>
+      <div class="rcard rc-green">
+        <div class="rlabel">ISA 세금</div>
+        <div class="rval" id="r-itax">0원</div>
+      </div>
+      <div class="rcard rc-dark">
+        <div class="rlabel">절세 효과</div>
+        <div class="rval" id="r-save">+99만원</div>
+      </div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-row">
+        <span>세금 절감률</span>
+        <strong id="r-pct">100% 절감</strong>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill" id="r-bar"></div>
+      </div>
+      <div class="bar-hint">
+        <span>← ISA 세금 비율</span>
+        <span>일반계좌 →</span>
+      </div>
+    </div>
+
+    <div class="detail-box" id="r-detail">
+      총 수익이 비과세 한도 이내입니다. 세금 0원, 전액 비과세 혜택을 받습니다.
+    </div>
+
+    <div class="back-link">
+      <a href="https://project31.tistory.com/entry/%EC%8A%88%ED%8D%BCISA-%EC%99%84%EC%A0%84-%EC%A0%95%EB%A6%AC-%E2%80%94-%EA%B5%AD%EB%AF%BC%EC%84%B1%EC%9E%A5-ISA%C2%B7%EC%B2%AD%EB%85%84%ED%98%95-ISA-%EC%96%B4%EB%96%BB%EA%B2%8C-%EB%8B%A4%EB%A5%BC%EA%B9%8C" target="_blank">
+        📌 슈퍼ISA 완전 정리 글 보러가기 →
+      </a>
+    </div>
+    <p class="notice">※ 본 계산기는 참고용이며 실제 절세액은 개인 소득·세율·운용 성과에 따라 다릅니다.</p>
+
+  </div>
+</div>
+
+<script>
+function fmt(n){ return Math.round(n).toLocaleString('ko-KR') + '만원'; }
+function run(){
+  var dep  = parseInt(document.getElementById('dep').value)  || 2000;
+  var rate = parseFloat(document.getElementById('rate').value) / 100 || 0.06;
+  var yrs  = parseInt(document.getElementById('yrs').value)  || 3;
+  var lim  = parseInt(document.getElementById('tp').value)   || 200;
+
+  var principal = 0, value = 0;
+  for(var i = 1; i <= yrs; i++){
+    principal += dep;
+    value = (value + dep) * (1 + rate);
+  }
+  var profit   = Math.round(value - principal);
+  var total    = Math.round(value);
+  var ntax     = Math.round(profit * 0.154);
+  var itax     = 0, pct = '100% 절감', detail = '';
+
+  if(profit <= lim){
+    itax   = 0;
+    pct    = '100% 절감';
+    detail = '총 수익 ' + fmt(profit) + '이 비과세 한도(' + lim + '만원) 이내입니다. 세금 0원, 전액 비과세 혜택을 받습니다.';
+  } else {
+    var excess = profit - lim;
+    itax   = Math.round(excess * 0.099);
+    var saved = ntax - itax;
+    pct    = Math.round(saved / ntax * 100) + '% 절감';
+    detail = '비과세 한도 ' + lim + '만원 초과분 ' + fmt(excess) + '에 9.9% 분리과세 적용. 금융소득 종합과세 합산에서도 제외됩니다.';
+  }
+
+  var save   = ntax - itax;
+  var barPct = ntax > 0 ? Math.max(3, Math.round(itax / ntax * 100)) : 3;
+
+  document.getElementById('r-principal').textContent = fmt(principal);
+  document.getElementById('r-profit').textContent    = '+' + fmt(profit);
+  document.getElementById('r-total').textContent     = fmt(total);
+  document.getElementById('r-ntax').textContent      = '-' + fmt(ntax);
+  document.getElementById('r-itax').textContent      = itax === 0 ? '0원' : '-' + fmt(itax);
+  document.getElementById('r-save').textContent      = '+' + fmt(save);
+  document.getElementById('r-bar').style.width       = barPct + '%';
+  document.getElementById('r-pct').textContent       = pct;
+  document.getElementById('r-detail').textContent    = detail;
+}
+run();
+</script>
+</body>
+</html>
